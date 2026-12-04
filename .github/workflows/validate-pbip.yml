@@ -1,0 +1,123 @@
+name: Validate PBIP & TMDL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate PBIR, TMDL and hygiene
+        run: |
+          python3 - << 'EOF'
+          import json
+          import pathlib
+          import re
+          import sys
+
+          root = pathlib.Path(".")
+          errors = []
+
+          reports = sorted(p for p in root.glob("*.Report") if p.is_dir())
+          models = sorted(p for p in root.glob("*.SemanticModel") if p.is_dir())
+
+          if not reports or not models:
+              errors.append("Missing *.Report or *.SemanticModel directories.")
+
+          # 1. JSON / PBIR validation
+          for base in reports + models:
+              for jf in base.rglob("*"):
+                  if jf.is_file() and jf.suffix in {".json", ".pbir", ".pbism", ".platform"}:
+                      try:
+                          json.loads(jf.read_text(encoding="utf-8-sig"))
+                      except Exception as exc:
+                          errors.append(f"Invalid JSON in {jf}: {exc}")
+
+          for rep in reports:
+              for req in [
+                  ".platform",
+                  "definition.pbir",
+                  "definition/report.json",
+                  "definition/version.json",
+                  "definition/pages/pages.json",
+              ]:
+                  if not (rep / req).is_file():
+                      errors.append(f"Missing PBIR file: {rep / req}")
+
+              pbir = json.loads((rep / "definition.pbir").read_text(encoding="utf-8-sig"))
+              by_path = pbir.get("datasetReference", {}).get("byPath", {}).get("path")
+              if by_path and not (rep / by_path).exists():
+                  errors.append(f"Broken datasetReference.byPath in {rep / 'definition.pbir'}: {by_path}")
+
+              pages_file = rep / "definition/pages/pages.json"
+              if pages_file.is_file():
+                  pages = json.loads(pages_file.read_text(encoding="utf-8-sig"))
+                  for pid in pages.get("pageOrder", []):
+                      if not (rep / "definition/pages" / pid / "page.json").is_file():
+                          errors.append(f"Missing page.json for {pid} in {rep}")
+
+          # 2. TMDL & SemanticModel validation
+          for mod in models:
+              for req in [
+                  ".platform",
+                  "definition.pbism",
+                  "definition/database.tmdl",
+                  "definition/model.tmdl",
+                  "definition/functions.tmdl",
+              ]:
+                  if not (mod / req).is_file():
+                      errors.append(f"Missing TMDL file: {mod / req}")
+
+              db_text = (mod / "definition/database.tmdl").read_text(encoding="utf-8-sig")
+              if "compatibilityLevel: 1702" not in db_text:
+                  errors.append(f"{mod / 'definition/database.tmdl'} must use compatibilityLevel: 1702")
+
+              model_text = (mod / "definition/model.tmdl").read_text(encoding="utf-8-sig")
+              for m in re.finditer(r"(?m)^ref table\s+(.+?)\s*$", model_text):
+                  tname = m.group(1).strip().strip("'")
+                  if not (mod / "definition/tables" / f"{tname}.tmdl").is_file():
+                      errors.append(f"Missing table TMDL for ref table '{tname}' in {mod}")
+
+              for tf in (mod / "definition").rglob("*.tmdl"):
+                  txt = tf.read_text(encoding="utf-8-sig")
+                  if txt.count("```") % 2 != 0:
+                      errors.append(f"Unbalanced ``` block in {tf}")
+
+              fn_file = mod / "definition/functions.tmdl"
+              if fn_file.is_file():
+                  fn_text = fn_file.read_text(encoding="utf-8-sig")
+                  if "<svg" not in fn_text:
+                      errors.append(f"Expected shared <svg> renderer in {fn_file}")
+                  format_calls = len(re.findall(r"\bFORMAT\s*\(", fn_text))
+                  if fn_text.count('"en-US"') < format_calls:
+                      errors.append(f"Every FORMAT() call in {fn_file} must specify \"en-US\"")
+                  for token in ["%25", "%23", "%26", "%3C", "%3E", "%20"]:
+                      if token not in fn_text:
+                          errors.append(f"Missing SVG encoding token {token} in {fn_file}")
+                  if "%25" in fn_text and "%23" in fn_text and fn_text.index("%25") > fn_text.index("%23"):
+                      errors.append(f"%25 must be encoded before %23 in {fn_file}")
+
+              for tbl in (mod / "definition/tables").glob("*.tmdl"):
+                  tbl_text = tbl.read_text(encoding="utf-8-sig")
+                  if "<svg" in tbl_text:
+                      errors.append(f"Inline <svg found in {tbl}; move SVG rendering to functions.tmdl")
+
+          # 3. Secret hygiene
+          for p in root.rglob("*"):
+              if p.is_file() and ".git" not in p.parts and p.suffix in {".py", ".tmdl", ".json", ".md"}:
+                  content = p.read_text(encoding="utf-8", errors="ignore")
+                  if re.search(r"eyJ0eXAiOi|eyJhbGciOi", content):
+                      errors.append(f"Potential JWT/Bearer token detected in {p}")
+
+          if errors:
+              print("\n".join(f"ERROR: {e}" for e in errors))
+              sys.exit(1)
+
+          print(f"OK: validated {len(reports)} reports and {len(models)} semantic models.")
+          EOF
