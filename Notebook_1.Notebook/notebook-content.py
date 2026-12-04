@@ -893,3 +893,18 @@ while True:
 # META   "language": "python",
 # META   "language_group": "synapse_pyspark"
 # META }
+
+# CELL ********************
+
+import requests
+tree = requests.get("https://api.github.com/repos/kamilsoszka/power-bi-lab/git/trees/main?recursive=1").json()
+for item in tree.get("tree", []):
+    if item["type"] == "blob":
+        print(item["path"])
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
