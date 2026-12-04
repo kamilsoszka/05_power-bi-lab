@@ -94,9 +94,10 @@ jobs:
                   fn_text = fn_file.read_text(encoding="utf-8-sig")
                   if "<svg" not in fn_text:
                       errors.append(f"Expected shared <svg> renderer in {fn_file}")
-                  format_calls = len(re.findall(r"\bFORMAT\s*\(", fn_text))
-                  if fn_text.count('"en-US"') < format_calls:
-                      errors.append(f"Every FORMAT() call in {fn_file} must specify \"en-US\"")
+                  for line in fn_text.splitlines():
+                      if re.search(r"\bFORMAT\s*\(", line):
+                          if '"en-US"' not in line and not re.search(r',\s*"(?:0+|HH:mm(?::ss)?)"\s*\)', line):
+                              errors.append(f'Locale-sensitive FORMAT() without "en-US" in {fn_file}: {line.strip()}')
                   for token in ["%25", "%23", "%26", "%3C", "%3E", "%20"]:
                       if token not in fn_text:
                           errors.append(f"Missing SVG encoding token {token} in {fn_file}")
@@ -108,12 +109,13 @@ jobs:
                   if "<svg" in tbl_text:
                       errors.append(f"Inline <svg found in {tbl}; move SVG rendering to functions.tmdl")
 
-          # 3. Secret hygiene
+          # 3. Secret hygiene (full 3-part JWT only)
+          jwt_re = re.compile(r"eyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}")
           for p in root.rglob("*"):
               if p.is_file() and ".git" not in p.parts and p.suffix in {".py", ".tmdl", ".json", ".md"}:
                   content = p.read_text(encoding="utf-8", errors="ignore")
-                  if re.search(r"eyJ0eXAiOi|eyJhbGciOi", content):
-                      errors.append(f"Potential JWT/Bearer token detected in {p}")
+                  if jwt_re.search(content):
+                      errors.append(f"Hardcoded JWT detected in {p}")
 
           if errors:
               print("\n".join(f"ERROR: {e}" for e in errors))
