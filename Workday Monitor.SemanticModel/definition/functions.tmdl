@@ -1,0 +1,224 @@
+/// Returns the Europe/Warsaw UTC offset in hours (1 for CET, 2 for CEST).
+function 'Workday.WarsawUtcOffset' =
+		(
+			utcNow : DATETIME
+		) =>
+		VAR CurrentYear = YEAR ( utcNow )
+		VAR LastDayOfMarch = DATE ( CurrentYear, 3, 31 )
+		VAR LastSundayOfMarch = LastDayOfMarch - MOD ( WEEKDAY ( LastDayOfMarch, 2 ), 7 )
+		VAR DstStartUtc = LastSundayOfMarch + TIME ( 1, 0, 0 )
+		VAR LastDayOfOctober = DATE ( CurrentYear, 10, 31 )
+		VAR LastSundayOfOctober = LastDayOfOctober - MOD ( WEEKDAY ( LastDayOfOctober, 2 ), 7 )
+		VAR DstEndUtc = LastSundayOfOctober + TIME ( 1, 0, 0 )
+		RETURN
+			IF ( utcNow >= DstStartUtc && utcNow < DstEndUtc, 2, 1 )
+	lineageTag: 4a9e1c10-2d41-4c2b-9b7a-100000000101
+
+/// Formats non-negative seconds as HH:MM:SS.
+function 'Workday.FormatHms' =
+		(
+			totalSeconds : INT64
+		) =>
+		VAR SafeSeconds = MAX ( 0, totalSeconds )
+		RETURN
+			FORMAT ( QUOTIENT ( SafeSeconds, 3600 ), "00" ) & ":"
+				& FORMAT ( QUOTIENT ( MOD ( SafeSeconds, 3600 ), 60 ), "00" ) & ":"
+				& FORMAT ( MOD ( SafeSeconds, 60 ), "00" )
+	lineageTag: 4a9e1c10-2d41-4c2b-9b7a-100000000102
+
+/// URL-encodes raw SVG markup into a Power BI ImageUrl data URI.
+function 'Workday.EncodeSvgDataUri' =
+		(
+			svg : STRING
+		) =>
+		"data:image/svg+xml;utf8,"
+			& SUBSTITUTE (
+				SUBSTITUTE (
+					SUBSTITUTE (
+						SUBSTITUTE (
+							SUBSTITUTE (
+								SUBSTITUTE ( svg, "%", "%25" ),
+								"#",
+								"%23"
+							),
+							"&",
+							"%26"
+						),
+						"<",
+						"%3C"
+					),
+					">",
+					"%3E"
+				),
+				" ",
+				"%20"
+			)
+	lineageTag: 4a9e1c10-2d41-4c2b-9b7a-100000000103
+
+/// Renders the coordinated Light or Dark Workday Monitor SVG card.
+function 'Workday.RenderSvg' =
+		(
+			isDark : BOOLEAN,
+			workStartHour : INT64,
+			workEndHour : INT64
+		) =>
+		VAR WorkStartTime = TIME ( workStartHour, 0, 0 )
+		VAR WorkEndTime = TIME ( workEndHour, 0, 0 )
+		VAR IsWorkScheduleValid = WorkEndTime > WorkStartTime
+		VAR CurrentUtcDateTime = UTCNOW ()
+		VAR UtcOffsetHours = Workday.WarsawUtcOffset ( CurrentUtcDateTime )
+		VAR IsDst = UtcOffsetHours = 2
+		VAR CurrentTimeZoneName = IF ( IsDst, "CEST (UTC+2)", "CET (UTC+1)" )
+		VAR CurrentLocalDateTime = CurrentUtcDateTime + DIVIDE ( UtcOffsetHours, 24 )
+		VAR CurrentLocalDate = DATE ( YEAR ( CurrentLocalDateTime ), MONTH ( CurrentLocalDateTime ), DAY ( CurrentLocalDateTime ) )
+		VAR WorkStartDateTime = CurrentLocalDate + WorkStartTime
+		VAR WorkEndDateTime = CurrentLocalDate + WorkEndTime
+		VAR IsWeekend = WEEKDAY ( CurrentLocalDateTime, 2 ) >= 6
+		VAR IsWorkingDay = IsWorkScheduleValid && NOT IsWeekend
+		VAR WorkdayDurationSeconds = IF ( IsWorkScheduleValid, DATEDIFF ( WorkStartDateTime, WorkEndDateTime, SECOND ), 0 )
+		VAR RawElapsedSeconds = DATEDIFF ( WorkStartDateTime, CurrentLocalDateTime, SECOND )
+		VAR ElapsedSeconds = IF ( NOT IsWorkingDay, 0, MAX ( 0, MIN ( WorkdayDurationSeconds, RawElapsedSeconds ) ) )
+		VAR RemainingSeconds = IF ( IsWorkingDay, MAX ( 0, WorkdayDurationSeconds - ElapsedSeconds ), 0 )
+		VAR WorkdayDurationText = Workday.FormatHms ( WorkdayDurationSeconds )
+		VAR ElapsedTimeText = Workday.FormatHms ( ElapsedSeconds )
+		VAR RemainingTimeText = Workday.FormatHms ( RemainingSeconds )
+		VAR WorkdayProgress = IF ( IsWorkingDay, MIN ( 1, MAX ( 0, DIVIDE ( ElapsedSeconds, WorkdayDurationSeconds, 0 ) ) ) )
+		VAR HasProgress = NOT ISBLANK ( WorkdayProgress )
+		VAR RemainingWorkday = IF ( HasProgress, 1 - WorkdayProgress )
+		VAR WorkdayProgressText = IF ( HasProgress, FORMAT ( WorkdayProgress, "0.0%", "en-US" ), "-" )
+		VAR RemainingWorkdayText = IF ( HasProgress, FORMAT ( RemainingWorkday, "0.0%", "en-US" ), "-" )
+		VAR WorkdayStatus =
+			SWITCH (
+				TRUE (),
+				NOT IsWorkScheduleValid, "Invalid work schedule",
+				IsWeekend, "Weekend - no working hours scheduled",
+				CurrentLocalDateTime < WorkStartDateTime, "Before work",
+				CurrentLocalDateTime < WorkEndDateTime, "Work in progress",
+				"Workday completed"
+			)
+		VAR PageBgStartColor = IF ( isDark, "#07110F", "#EAF2F0" )
+		VAR PageBgEndColor = IF ( isDark, "#0B1C19", "#DDEAE7" )
+		VAR AccentStartColor = IF ( isDark, "#61E6BD", "#075F57" )
+		VAR AccentMidColor = IF ( isDark, "#24C99B", "#27B98C" )
+		VAR AccentEndColor = IF ( isDark, "#67E8BC", "#73E2B2" )
+		VAR ShadowColor = IF ( isDark, "#000000", "#193D36" )
+		VAR CardBackgroundColor = IF ( isDark, "#0C1715", "#FFFFFF" )
+		VAR PrimaryTextColor = IF ( isDark, "#F1F8F6", "#15211F" )
+		VAR SecondaryTextColor = IF ( isDark, "#C5D8D3", "#435B56" )
+		VAR MutedTextColor = IF ( isDark, "#91AAA4", "#71837F" )
+		VAR BorderColor = IF ( isDark, "#344E49", "#CCD8D5" )
+		VAR DividerColor = BorderColor
+		VAR FabricDarkColor = IF ( isDark, "#61E6BD", "#075F57" )
+		VAR FabricGreenColor = IF ( isDark, "#24C99B", "#27B98C" )
+		VAR FabricTealColor = IF ( isDark, "#129F8C", "#078F7F" )
+		VAR FabricMintColor = IF ( isDark, "#67E8BC", "#73E2B2" )
+		VAR FabricAquaColor = IF ( isDark, "#45D5C0", "#61DFCC" )
+		VAR FabricPaleColor = IF ( isDark, "#123B35", "#E6F8F1" )
+		VAR FabricSoftColor = IF ( isDark, "#174B43", "#CFF3E6" )
+		VAR PowerBIColor = "#F2C94C"
+		VAR PowerBIDarkColor = IF ( isDark, "#F4D65E", "#725A00" )
+		VAR WhiteColor = IF ( isDark, "#F3FAF8", "#FFFFFF" )
+		VAR DateTimeCardColor = FabricPaleColor
+		VAR WorkStartCardColor = FabricPaleColor
+		VAR WorkEndCardColor = IF ( isDark, "#103833", "#DDF7F2" )
+		VAR DurationCardColor = IF ( isDark, "#3A3215", "#FFF7D6" )
+		VAR RemainingCardColor = IF ( isDark, "#102A26", "#F0FAF6" )
+		VAR ProgressTrackColor = IF ( isDark, "#28453F", "#CFE7DF" )
+		VAR MainColor =
+			SWITCH (
+				TRUE (),
+				NOT IsWorkScheduleValid, IF ( isDark, "#F07183", "#B83A4B" ),
+				IsWeekend, FabricTealColor,
+				CurrentLocalDateTime < WorkStartDateTime, IF ( isDark, "#45D5C0", "#168A78" ),
+				CurrentLocalDateTime < WorkEndDateTime, FabricGreenColor,
+				FabricDarkColor
+			)
+		VAR StatusBackgroundColor =
+			SWITCH (
+				TRUE (),
+				NOT IsWorkScheduleValid, IF ( isDark, "#3B1E25", "#FDE8EC" ),
+				IsWeekend, WorkEndCardColor,
+				CurrentLocalDateTime < WorkStartDateTime, FabricPaleColor,
+				CurrentLocalDateTime < WorkEndDateTime, FabricSoftColor,
+				IF ( isDark, "#11352E", "#DDF3EA" )
+			)
+		VAR StatusBorderColor =
+			SWITCH (
+				TRUE (),
+				NOT IsWorkScheduleValid, IF ( isDark, "#D95F72", "#D46B7A" ),
+				IsWeekend, FabricAquaColor,
+				CurrentLocalDateTime < WorkStartDateTime, FabricMintColor,
+				CurrentLocalDateTime < WorkEndDateTime, FabricGreenColor,
+				FabricTealColor
+			)
+		VAR StatusIcon =
+			SWITCH (
+				TRUE (),
+				NOT IsWorkScheduleValid, "!",
+				IsWeekend, "Z",
+				CurrentLocalDateTime < WorkStartDateTime, "i",
+				CurrentLocalDateTime < WorkEndDateTime, ">",
+				"OK"
+			)
+		VAR ProgressBarX = 36
+		VAR ProgressBarY = 480
+		VAR ProgressBarWidth = 568
+		VAR ProgressBarHeight = 20
+		VAR ProgressWidth = IF ( HasProgress, ROUND ( ProgressBarWidth * WorkdayProgress, 0 ), 0 )
+		VAR GeneratedText = FORMAT ( CurrentLocalDateTime, "dd MMM yyyy HH:mm:ss", "en-US" ) & " " & IF ( IsDst, "CEST", "CET" )
+		VAR SVG =
+			"<svg xmlns='http://www.w3.org/2000/svg' width='640' height='720' viewBox='0 0 640 720'>"
+			& "<defs>"
+			& "<linearGradient id='pageBg' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='" & PageBgStartColor & "'/><stop offset='100%' stop-color='" & PageBgEndColor & "'/></linearGradient>"
+			& "<linearGradient id='topAccent' x1='0' y1='0' x2='1' y2='0'><stop offset='0%' stop-color='" & AccentStartColor & "'/><stop offset='45%' stop-color='" & AccentMidColor & "'/><stop offset='100%' stop-color='" & AccentEndColor & "'/></linearGradient>"
+			& "<filter id='cardShadow' x='-20%' y='-20%' width='140%' height='140%'><feDropShadow dx='0' dy='5' stdDeviation='9' flood-color='" & ShadowColor & "' flood-opacity='.14'/></filter>"
+			& "</defs>"
+			& "<rect x='0' y='0' width='640' height='720' fill='url(#pageBg)'/>"
+			& "<rect x='16' y='16' width='608' height='688' rx='20' fill='" & CardBackgroundColor & "' stroke='" & BorderColor & "' stroke-width='1.5' filter='url(#cardShadow)'/>"
+			& "<rect x='16' y='16' width='608' height='8' rx='4' fill='url(#topAccent)'/>"
+			& "<rect x='36' y='48' width='48' height='48' rx='12' fill='" & StatusBackgroundColor & "' stroke='" & StatusBorderColor & "' stroke-width='1.5'/>"
+			& "<text x='60' y='79' text-anchor='middle' font-family='Segoe UI,Arial' font-size='16' font-weight='700' fill='" & MainColor & "'>" & StatusIcon & "</text>"
+			& "<text x='104' y='68' font-family='Segoe UI,Arial' font-size='26' font-weight='700' letter-spacing='.3' fill='" & PrimaryTextColor & "'>WORKDAY MONITOR</text>"
+			& "<text x='104' y='90' font-family='Segoe UI,Arial' font-size='13' font-weight='600' fill='" & SecondaryTextColor & "'>Warsaw work schedule</text>"
+			& "<rect x='36' y='120' width='568' height='92' rx='14' fill='" & DateTimeCardColor & "' stroke='" & FabricMintColor & "' stroke-width='1.5'/>"
+			& "<text x='56' y='150' font-family='Segoe UI,Arial' font-size='12' font-weight='600' fill='" & SecondaryTextColor & "'>CURRENT DATE</text>"
+			& "<text x='56' y='181' font-family='Segoe UI,Arial' font-size='22' font-weight='700' fill='" & PrimaryTextColor & "'>" & FORMAT ( CurrentLocalDateTime, "dd MMM yyyy", "en-US" ) & "</text>"
+			& "<line x1='320' y1='138' x2='320' y2='194' stroke='" & FabricMintColor & "'/>"
+			& "<text x='344' y='150' font-family='Segoe UI,Arial' font-size='12' font-weight='600' fill='" & SecondaryTextColor & "'>CURRENT TIME</text>"
+			& "<text x='344' y='181' font-family='Segoe UI,Arial' font-size='22' font-weight='700' fill='" & PrimaryTextColor & "'>" & FORMAT ( CurrentLocalDateTime, "HH:mm:ss" ) & "</text>"
+			& "<text x='344' y='199' font-family='Segoe UI,Arial' font-size='11' font-weight='600' fill='" & SecondaryTextColor & "'>" & CurrentTimeZoneName & "</text>"
+			& "<text x='36' y='250' font-family='Segoe UI,Arial' font-size='15' font-weight='700' fill='" & PrimaryTextColor & "'>WORK SCHEDULE</text>"
+			& "<rect x='36' y='268' width='176' height='92' rx='14' fill='" & WorkStartCardColor & "' stroke='" & FabricGreenColor & "' stroke-width='1.5'/>"
+			& "<text x='52' y='296' font-family='Segoe UI,Arial' font-size='12' font-weight='600' fill='" & SecondaryTextColor & "'>WORK START</text>"
+			& "<text x='52' y='330' font-family='Segoe UI,Arial' font-size='22' font-weight='700' fill='" & PrimaryTextColor & "'>" & FORMAT ( WorkStartDateTime, "HH:mm:ss" ) & "</text>"
+			& "<rect x='232' y='268' width='176' height='92' rx='14' fill='" & WorkEndCardColor & "' stroke='" & FabricAquaColor & "' stroke-width='1.5'/>"
+			& "<text x='248' y='296' font-family='Segoe UI,Arial' font-size='12' font-weight='600' fill='" & SecondaryTextColor & "'>WORK END</text>"
+			& "<text x='248' y='330' font-family='Segoe UI,Arial' font-size='22' font-weight='700' fill='" & PrimaryTextColor & "'>" & FORMAT ( WorkEndDateTime, "HH:mm:ss" ) & "</text>"
+			& "<rect x='428' y='268' width='176' height='92' rx='14' fill='" & DurationCardColor & "' stroke='" & PowerBIColor & "' stroke-width='1.5'/>"
+			& "<text x='444' y='296' font-family='Segoe UI,Arial' font-size='12' font-weight='600' fill='" & SecondaryTextColor & "'>DURATION</text>"
+			& "<text x='444' y='330' font-family='Segoe UI,Arial' font-size='22' font-weight='700' fill='" & PowerBIDarkColor & "'>" & WorkdayDurationText & "</text>"
+			& "<rect x='36' y='380' width='274' height='70' rx='14' fill='" & StatusBackgroundColor & "' stroke='" & StatusBorderColor & "' stroke-width='1.5'/>"
+			& "<text x='54' y='407' font-family='Segoe UI,Arial' font-size='12' font-weight='600' fill='" & SecondaryTextColor & "'>ELAPSED TIME</text>"
+			& "<text x='54' y='435' font-family='Segoe UI,Arial' font-size='23' font-weight='700' fill='" & MainColor & "'>" & ElapsedTimeText & "</text>"
+			& "<rect x='330' y='380' width='274' height='70' rx='14' fill='" & RemainingCardColor & "' stroke='" & FabricMintColor & "' stroke-width='1.5'/>"
+			& "<text x='348' y='407' font-family='Segoe UI,Arial' font-size='12' font-weight='600' fill='" & SecondaryTextColor & "'>REMAINING TIME</text>"
+			& "<text x='348' y='435' font-family='Segoe UI,Arial' font-size='23' font-weight='700' fill='" & PrimaryTextColor & "'>" & RemainingTimeText & "</text>"
+			& "<text x='36' y='474' font-family='Segoe UI,Arial' font-size='13' font-weight='600' fill='" & PrimaryTextColor & "'>Workday progress</text>"
+			& "<text x='604' y='474' text-anchor='end' font-family='Segoe UI,Arial' font-size='15' font-weight='700' fill='" & MainColor & "'>" & WorkdayProgressText & "</text>"
+			& "<rect x='" & ProgressBarX & "' y='" & ProgressBarY & "' width='" & ProgressBarWidth & "' height='" & ProgressBarHeight & "' rx='10' fill='" & ProgressTrackColor & "'/>"
+			& IF ( ProgressWidth > 0, "<rect x='" & ProgressBarX & "' y='" & ProgressBarY & "' width='" & ProgressWidth & "' height='" & ProgressBarHeight & "' rx='10' fill='" & MainColor & "'/>", "" )
+			& "<text x='36' y='526' font-family='Segoe UI,Arial' font-size='12' font-weight='600' fill='" & SecondaryTextColor & "'>Progress: " & WorkdayProgressText & "</text>"
+			& "<text x='604' y='526' text-anchor='end' font-family='Segoe UI,Arial' font-size='12' font-weight='600' fill='" & SecondaryTextColor & "'>Remaining: " & RemainingWorkdayText & "</text>"
+			& "<rect x='36' y='550' width='568' height='64' rx='14' fill='" & StatusBackgroundColor & "' stroke='" & StatusBorderColor & "' stroke-width='1.5'/>"
+			& "<circle cx='66' cy='582' r='16' fill='" & MainColor & "'/>"
+			& "<text x='66' y='587' text-anchor='middle' font-family='Segoe UI,Arial' font-size='11' font-weight='700' fill='" & WhiteColor & "'>" & StatusIcon & "</text>"
+			& "<text x='94' y='576' font-family='Segoe UI,Arial' font-size='12' font-weight='600' fill='" & SecondaryTextColor & "'>STATUS</text>"
+			& "<text x='94' y='598' font-family='Segoe UI,Arial' font-size='16' font-weight='700' fill='" & PrimaryTextColor & "'>" & WorkdayStatus & "</text>"
+			& "<line x1='36' y1='640' x2='604' y2='640' stroke='" & DividerColor & "'/>"
+			& "<text x='36' y='668' font-family='Segoe UI,Arial' font-size='12' font-weight='600' fill='" & MutedTextColor & "'>GENERATED</text>"
+			& "<text x='604' y='668' text-anchor='end' font-family='Segoe UI,Arial' font-size='12' font-weight='600' fill='" & SecondaryTextColor & "'>" & GeneratedText & "</text>"
+			& "</svg>"
+		RETURN
+			Workday.EncodeSvgDataUri ( SVG )
+	lineageTag: 4a9e1c10-2d41-4c2b-9b7a-100000000104
+

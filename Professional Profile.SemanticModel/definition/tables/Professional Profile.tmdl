@@ -1,61 +1,19 @@
 table 'Professional Profile'
 	lineageTag: b72410b1-313a-4d71-8988-dc3284a9a04a
 
-	measure 'Professional Profile SVG Light' = ```
-			
-			VAR CurrentDate = TODAY ()
-			VAR CurrentMonthStart = DATE ( YEAR ( CurrentDate ), MONTH ( CurrentDate ), 1 )
-			
-			-- LinkedIn-style experience: every started calendar month is counted
-			VAR PBIStartDate = DATE ( 2018, 9, 1 )
-			VAR PBIStartMonth = DATE ( YEAR ( PBIStartDate ), MONTH ( PBIStartDate ), 1 )
-			VAR PBIHasStarted = CurrentDate >= PBIStartDate
-			VAR PBITotalMonths =
-			    IF (
-			        PBIHasStarted,
-			        MAX ( 0, DATEDIFF ( PBIStartMonth, CurrentMonthStart, MONTH ) + 1 ),
-			        0
-			    )
-			VAR PBIExperienceText =
-			    IF (
-			        PBIHasStarted,
-			        QUOTIENT ( PBITotalMonths, 12 ) & "y " & MOD ( PBITotalMonths, 12 ) & "m",
-			        "Not started"
-			    )
-			
-			VAR FabricStartDate = DATE ( 2026, 6, 15 )
-			VAR FabricStartMonth = DATE ( YEAR ( FabricStartDate ), MONTH ( FabricStartDate ), 1 )
-			VAR FabricHasStarted = CurrentDate >= FabricStartDate
-			VAR FabricTotalMonths =
-			    IF (
-			        FabricHasStarted,
-			        MAX ( 0, DATEDIFF ( FabricStartMonth, CurrentMonthStart, MONTH ) + 1 ),
-			        0
-			    )
-			VAR FabricExperienceText =
-			    IF (
-			        FabricHasStarted,
-			        QUOTIENT ( FabricTotalMonths, 12 ) & "y " & MOD ( FabricTotalMonths, 12 ) & "m",
-			        "Not started"
-			    )
-			
-			-- Warsaw CET / CEST generated timestamp, pure DAX
-			VAR GeneratedUtc = UTCNOW ()
-			VAR GeneratedYear = YEAR ( GeneratedUtc )
-			VAR LastDayOfMarch = DATE ( GeneratedYear, 3, 31 )
-			VAR LastSundayOfMarch = LastDayOfMarch - MOD ( WEEKDAY ( LastDayOfMarch, 2 ), 7 )
-			VAR DstStartUtc = LastSundayOfMarch + TIME ( 1, 0, 0 )
-			VAR LastDayOfOctober = DATE ( GeneratedYear, 10, 31 )
-			VAR LastSundayOfOctober = LastDayOfOctober - MOD ( WEEKDAY ( LastDayOfOctober, 2 ), 7 )
-			VAR DstEndUtc = LastSundayOfOctober + TIME ( 1, 0, 0 )
-			VAR IsDst = GeneratedUtc >= DstStartUtc && GeneratedUtc < DstEndUtc
-			VAR UtcOffsetHours = IF ( IsDst, 2, 1 )
-			VAR TimeZoneName = IF ( IsDst, "CEST", "CET" )
-			VAR GeneratedLocal = GeneratedUtc + DIVIDE ( UtcOffsetHours, 24 )
-			VAR GeneratedTimestamp = FORMAT ( GeneratedLocal, "dd MMM yyyy HH:mm:ss" ) & " " & TimeZoneName
-			
-			-- Theme
+	measure 'Professional Profile SVG Light' =
+			VAR BgStartColor = "#EAF2F0"
+			VAR BgEndColor = "#DDEAE7"
+			VAR CardBgColor = "#FFFFFF"
+			VAR SideStartColor = "#064F48"
+			VAR SideMidColor = "#078F7F"
+			VAR SideEndColor = "#65E0B2"
+			VAR PanelStartColor = "#F1FCF8"
+			VAR PanelEndColor = "#CFF3E6"
+			VAR ShadowColor = "#193D36"
+			VAR SoftShadowColor = "#033C36"
 			VAR WhiteColor = "#FFFFFF"
+			VAR SideMutedColor = "#D9F4EC"
 			VAR MainTextColor = "#15211F"
 			VAR SecondaryTextColor = "#435B56"
 			VAR MutedTextColor = "#71837F"
@@ -67,186 +25,58 @@ table 'Professional Profile'
 			VAR FabricMintColor = "#73E2B2"
 			VAR FabricAquaColor = "#61DFCC"
 			VAR FabricPaleColor = "#E6F8F1"
-			VAR FabricSoftColor = "#CFF3E6"
 			VAR PowerBIColor = "#F2C94C"
 			VAR PowerBIDarkColor = "#725A00"
 			VAR PowerBIPaleColor = "#FFF7D6"
-			
-			-- Photo embedded directly in DAX
-			VAR PhotoDataUri = "data:image/jpeg;base64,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"
-			
-			VAR SVG =
-			    "<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='1180' viewBox='0 0 1000 1180'>"
-			    & "<defs>"
-			    & "<linearGradient id='bg' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#EAF2F0'/><stop offset='100%' stop-color='#DDEAE7'/></linearGradient>"
-			    & "<linearGradient id='side' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#064F48'/><stop offset='48%' stop-color='#078F7F'/><stop offset='100%' stop-color='#65E0B2'/></linearGradient>"
-			    & "<linearGradient id='accent' x1='0' y1='0' x2='1' y2='0'><stop offset='0%' stop-color='#075F57'/><stop offset='45%' stop-color='#27B98C'/><stop offset='100%' stop-color='#73E2B2'/></linearGradient>"
-			    & "<linearGradient id='panel' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#F1FCF8'/><stop offset='100%' stop-color='#CFF3E6'/></linearGradient>"
-			    & "<filter id='shadow' x='-20%' y='-20%' width='140%' height='140%'><feDropShadow dx='0' dy='7' stdDeviation='12' flood-color='#193D36' flood-opacity='.16'/></filter>"
-			    & "<filter id='soft' x='-30%' y='-30%' width='160%' height='160%'><feDropShadow dx='0' dy='4' stdDeviation='6' flood-color='#033C36' flood-opacity='.22'/></filter>"
-			    & "<clipPath id='photoClip'><circle cx='173' cy='156' r='74'/></clipPath>"
-			    & "</defs>"
-			    & "<rect width='1000' height='1180' fill='url(#bg)'/>"
-			    & "<rect x='24' y='24' width='952' height='1132' rx='18' fill='#FFFFFF' filter='url(#shadow)'/>"
-			    & "<path d='M42 24H322V1156H42Q24 1156 24 1138V42Q24 24 42 24Z' fill='url(#side)'/>"
-			    & "<path d='M24 24H322V115C249 102 179 112 115 145C72 167 43 196 24 227Z' fill='#73E2B2' opacity='.42'/>"
-			    & "<path d='M24 174C90 125 175 107 286 126L322 132V215C236 202 162 217 99 260C66 282 41 308 24 339Z' fill='#61DFCC' opacity='.31'/>"
-			    & "<path d='M24 312C88 270 165 251 255 263L322 272V346C238 334 162 350 101 390C68 411 42 438 24 469Z' fill='#043F3B' opacity='.28'/>"
-			
-			    -- Photo
-			    & "<circle cx='173' cy='156' r='82' fill='#FFFFFF' opacity='.98' filter='url(#soft)'/>"
-			    & "<image href='" & PhotoDataUri & "' x='99' y='82' width='148' height='148' preserveAspectRatio='xMidYMid slice' clip-path='url(#photoClip)'/>"
-			    & "<circle cx='173' cy='156' r='74' fill='none' stroke='#FFFFFF' stroke-width='4'/>"
-			
-			    -- Sidebar identity and profile
-			    & "<text x='173' y='280' text-anchor='middle' font-family='Segoe UI,Arial' font-size='29' font-weight='700' fill='#FFFFFF'>KAMIL SOSZKA</text>"
-			    & "<text x='173' y='308' text-anchor='middle' font-family='Segoe UI,Arial' font-size='16' font-weight='700' letter-spacing='1.2' fill='#D9F4EC'>AI-DRIVEN SOLUTION</text>"
-			    & "<text x='173' y='327' text-anchor='middle' font-family='Segoe UI,Arial' font-size='16' font-weight='700' letter-spacing='1.2' fill='#D9F4EC'>ARCHITECT</text>"
-			    & "<text x='58' y='387' font-family='Segoe UI,Arial' font-size='19' font-weight='700' fill='#FFFFFF'>PROFILE</text>"
-			    & "<line x1='58' y1='400' x2='288' y2='400' stroke='#D9F4EC' opacity='.58'/>"
-			    & "<text x='58' y='430' font-family='Segoe UI,Arial' font-size='16' fill='#D9F4EC'>Power BI</text>"
-			    & "<text x='58' y='453' font-family='Segoe UI,Arial' font-size='16' fill='#D9F4EC'>Microsoft Fabric</text>"
-			    & "<text x='58' y='476' font-family='Segoe UI,Arial' font-size='16' fill='#D9F4EC'>Data Engineering</text>"
-			    & "<text x='58' y='499' font-family='Segoe UI,Arial' font-size='16' fill='#D9F4EC'>AI Solutions</text>"
-			    & "<text x='58' y='522' font-family='Segoe UI,Arial' font-size='16' fill='#D9F4EC'>Decision Support Systems</text>"
-			
-			    -- Education
-			    & "<text x='58' y='578' font-family='Segoe UI,Arial' font-size='19' font-weight='700' fill='#FFFFFF'>EDUCATION</text>"
-			    & "<line x1='58' y1='591' x2='288' y2='591' stroke='#D9F4EC' opacity='.58'/>"
-			    & "<circle cx='75' cy='629' r='17' fill='#FFFFFF'/><text x='75' y='634' text-anchor='middle' font-family='Segoe UI,Arial' font-size='14' font-weight='700' fill='#075F57'>PhD</text>"
-			    & "<text x='105' y='622' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#FFFFFF'>Decision Support</text>"
-			    & "<text x='105' y='641' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#FFFFFF'>Systems</text>"
-			
-			    -- Certifications
-			    & "<text x='58' y='690' font-family='Segoe UI,Arial' font-size='19' font-weight='700' fill='#FFFFFF'>CERTIFICATIONS</text>"
-			    & "<line x1='58' y1='703' x2='288' y2='703' stroke='#D9F4EC' opacity='.58'/>"
-			    & "<circle cx='73' cy='737' r='10' fill='#FFFFFF'/><path d='M68 737L72 741L79 733' fill='none' stroke='#075F57' stroke-width='2'/><text x='97' y='734' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#FFFFFF'>PL-300</text><text x='97' y='751' font-family='Segoe UI,Arial' font-size='14.5' fill='#D9F4EC'>Power BI Data Analyst</text>"
-			    & "<circle cx='73' cy='783' r='10' fill='#FFFFFF'/><path d='M68 783L72 787L79 779' fill='none' stroke='#075F57' stroke-width='2'/><text x='97' y='780' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#FFFFFF'>DP-600</text><text x='97' y='797' font-family='Segoe UI,Arial' font-size='14.5' fill='#D9F4EC'>Fabric Analytics Engineer</text>"
-			    & "<circle cx='73' cy='829' r='10' fill='#FFFFFF'/><path d='M68 829L72 833L79 825' fill='none' stroke='#075F57' stroke-width='2'/><text x='97' y='826' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#FFFFFF'>DP-700</text><text x='97' y='843' font-family='Segoe UI,Arial' font-size='14.5' fill='#D9F4EC'>Fabric Data Engineer</text>"
-			    & "<circle cx='73' cy='875' r='10' fill='#FFFFFF'/><path d='M68 875L72 879L79 871' fill='none' stroke='#075F57' stroke-width='2'/><text x='97' y='872' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#FFFFFF'>DP-800</text><text x='97' y='889' font-family='Segoe UI,Arial' font-size='14.5' fill='#D9F4EC'>SQL AI Developer</text>"
-			    & "<circle cx='73' cy='921' r='10' fill='#FFFFFF'/><path d='M68 921L72 925L79 917' fill='none' stroke='#075F57' stroke-width='2'/><text x='97' y='918' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#FFFFFF'>DP-900</text><text x='97' y='935' font-family='Segoe UI,Arial' font-size='14.5' fill='#D9F4EC'>Azure Data Fundamentals</text>"
-			
-			    -- Core stack
-			    & "<text x='58' y='982' font-family='Segoe UI,Arial' font-size='19' font-weight='700' fill='#FFFFFF'>CORE STACK</text>"
-			    & "<line x1='58' y1='995' x2='288' y2='995' stroke='#D9F4EC' opacity='.58'/>"
-			    & "<rect x='58' y='1018' width='65' height='25' rx='12.5' fill='#FFFFFF'/><text x='90.5' y='1035' text-anchor='middle' font-family='Segoe UI,Arial' font-size='14.5' font-weight='700' fill='#075F57'>DAX</text>"
-			    & "<rect x='132' y='1018' width='69' height='25' rx='12.5' fill='#FFFFFF'/><text x='166.5' y='1035' text-anchor='middle' font-family='Segoe UI,Arial' font-size='14.5' font-weight='700' fill='#075F57'>PySpark</text>"
-			    & "<rect x='210' y='1018' width='57' height='25' rx='12.5' fill='#FFFFFF'/><text x='238.5' y='1035' text-anchor='middle' font-family='Segoe UI,Arial' font-size='14.5' font-weight='700' fill='#075F57'>SQL</text>"
-			    & "<rect x='58' y='1053' width='94' height='25' rx='12.5' fill='#FFFFFF'/><text x='105' y='1070' text-anchor='middle' font-family='Segoe UI,Arial' font-size='14.5' font-weight='700' fill='#075F57'>Power BI</text>"
-			    & "<rect x='161' y='1053' width='106' height='25' rx='12.5' fill='#FFFFFF'/><text x='214' y='1070' text-anchor='middle' font-family='Segoe UI,Arial' font-size='14.5' font-weight='700' fill='#075F57'>Fabric</text>"
-			
-			    -- Main header
-			    & "<rect x='322' y='24' width='654' height='12' fill='url(#accent)'/>"
-			    & "<text x='368' y='90' font-family='Segoe UI,Arial' font-size='45' font-weight='700' fill='#15211F'>PROFESSIONAL</text>"
-			    & "<text x='368' y='132' font-family='Segoe UI,Arial' font-size='45' font-weight='700' fill='#15211F'>PROFILE</text>"
-			    & "<rect x='368' y='150' width='230' height='39' rx='19.5' fill='#E6F8F1'/><text x='483' y='176' text-anchor='middle' font-family='Segoe UI,Arial' font-size='15.5' font-weight='700' fill='#075F57'>AI-DRIVEN ARCHITECTURE</text>"
-			    & "<line x1='368' y1='211' x2='930' y2='211' stroke='#CCD8D5' stroke-width='1.5'/>"
-			
-			    -- Summary
-			    & "<rect x='368' y='242' width='10' height='29' rx='5' fill='url(#accent)'/><text x='395' y='264' font-family='Segoe UI,Arial' font-size='22' font-weight='700' fill='#15211F'>SUMMARY</text>"
-			    & "<text x='368' y='303' font-family='Segoe UI,Arial' font-size='17.5' fill='#435B56'><tspan x='368'>Solution architect focused on data platforms, semantic models,</tspan><tspan x='368' dy='22'>advanced analytics and AI-assisted decision support systems.</tspan><tspan x='368' dy='22'>Combines analytical engineering with architecture, automation</tspan><tspan x='368' dy='22'>and responsive information design.</tspan></text>"
-			
-			    -- Experience
-			    & "<rect x='368' y='410' width='10' height='29' rx='5' fill='url(#accent)'/><text x='395' y='432' font-family='Segoe UI,Arial' font-size='22' font-weight='700' fill='#15211F'>EXPERIENCE</text><line x1='368' y1='450' x2='930' y2='450' stroke='#CCD8D5' stroke-width='1.2'/>"
-			    & "<circle cx='386' cy='494' r='17' fill='#F2C94C'/><text x='386' y='499' text-anchor='middle' font-family='Segoe UI,Arial' font-size='14.5' font-weight='700' fill='#725A00'>BI</text>"
-			    & "<text x='417' y='489' font-family='Segoe UI,Arial' font-size='19.5' font-weight='700' fill='#15211F'>Power BI experience</text><text x='917' y='490' text-anchor='end' font-family='Segoe UI,Arial' font-size='24' font-weight='700' fill='#725A00'>" & PBIExperienceText & "</text><text x='417' y='510' font-family='Segoe UI,Arial' font-size='15.5' fill='#71837F'>Since September 2018</text>"
-			    & "<rect x='368' y='533' width='562' height='106' rx='13' fill='#FFF7D6' stroke='#E8D378'/>"
-			    & "<circle cx='391' cy='561' r='3' fill='#725A00'/><text x='405' y='565' font-family='Segoe UI,Arial' font-size='16.5' fill='#435B56'>Advanced DAX engineering</text><circle cx='391' cy='590' r='3' fill='#725A00'/><text x='405' y='594' font-family='Segoe UI,Arial' font-size='16.5' fill='#435B56'>Semantic modeling</text><circle cx='391' cy='619' r='3' fill='#725A00'/><text x='405' y='623' font-family='Segoe UI,Arial' font-size='16.5' fill='#435B56'>Decision support systems</text>"
-			    & "<circle cx='670' cy='561' r='3' fill='#725A00'/><text x='684' y='565' font-family='Segoe UI,Arial' font-size='16.5' fill='#435B56'>Responsive report design</text><circle cx='670' cy='590' r='3' fill='#725A00'/><text x='684' y='594' font-family='Segoe UI,Arial' font-size='16.5' fill='#435B56'>Dynamic SVG visualizations</text><circle cx='670' cy='619' r='3' fill='#725A00'/><text x='684' y='623' font-family='Segoe UI,Arial' font-size='16.5' fill='#435B56'>Analytical automation</text>"
-			
-			    -- Fabric
-			    & "<circle cx='386' cy='687' r='17' fill='#27B98C'/><text x='386' y='692' text-anchor='middle' font-family='Segoe UI,Arial' font-size='14' font-weight='700' fill='#FFFFFF'>MF</text>"
-			    & "<text x='417' y='682' font-family='Segoe UI,Arial' font-size='19.5' font-weight='700' fill='#15211F'>Microsoft Fabric experience</text><text x='917' y='683' text-anchor='end' font-family='Segoe UI,Arial' font-size='24' font-weight='700' fill='#075F57'>" & FabricExperienceText & "</text><text x='417' y='703' font-family='Segoe UI,Arial' font-size='15.5' fill='#71837F'>Since June 2026</text>"
-			    & "<rect x='368' y='726' width='562' height='106' rx='13' fill='url(#panel)' stroke='#73E2B2'/>"
-			    & "<circle cx='391' cy='754' r='3' fill='#075F57'/><text x='405' y='758' font-family='Segoe UI,Arial' font-size='16.5' fill='#435B56'>PySpark and SQL</text><circle cx='391' cy='783' r='3' fill='#075F57'/><text x='405' y='787' font-family='Segoe UI,Arial' font-size='16.5' fill='#435B56'>ETL and ELT pipelines</text><circle cx='391' cy='812' r='3' fill='#075F57'/><text x='405' y='816' font-family='Segoe UI,Arial' font-size='16.5' fill='#435B56'>Data platform integration</text>"
-			    & "<circle cx='670' cy='754' r='3' fill='#075F57'/><text x='684' y='758' font-family='Segoe UI,Arial' font-size='16.5' fill='#435B56'>Fabric analytics engineering</text><circle cx='670' cy='783' r='3' fill='#075F57'/><text x='684' y='787' font-family='Segoe UI,Arial' font-size='16.5' fill='#435B56'>Enterprise architecture</text><circle cx='670' cy='812' r='3' fill='#075F57'/><text x='684' y='816' font-family='Segoe UI,Arial' font-size='16.5' fill='#435B56'>Legacy system modernization</text>"
-			
-			    -- Skills, fixed column widths and no overlap
-			    & "<rect x='368' y='877' width='10' height='29' rx='5' fill='url(#accent)'/><text x='395' y='899' font-family='Segoe UI,Arial' font-size='22' font-weight='700' fill='#15211F'>SKILL HIGHLIGHTS</text><line x1='368' y1='917' x2='930' y2='917' stroke='#CCD8D5'/>"
-			    & "<circle cx='382' cy='951' r='5' fill='#27B98C'/><text x='401' y='956' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#15211F'>Analytics</text><text x='401' y='978' font-family='Segoe UI,Arial' font-size='15.5' fill='#435B56'>Power BI &amp; DAX</text><text x='401' y='995' font-family='Segoe UI,Arial' font-size='15.5' fill='#435B56'>Semantic models</text><text x='401' y='1012' font-family='Segoe UI,Arial' font-size='15.5' fill='#435B56'>SVG visuals</text>"
-			    & "<circle cx='572' cy='951' r='5' fill='#078F7F'/><text x='591' y='956' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#15211F'>Data Engineering</text><text x='591' y='978' font-family='Segoe UI,Arial' font-size='15.5' fill='#435B56'>PySpark &amp; SQL</text><text x='591' y='995' font-family='Segoe UI,Arial' font-size='15.5' fill='#435B56'>ETL / ELT pipelines</text><text x='591' y='1012' font-family='Segoe UI,Arial' font-size='15.5' fill='#435B56'>Data architecture</text>"
-			    & "<circle cx='778' cy='951' r='5' fill='#73E2B2'/><text x='797' y='956' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#15211F'>AI Solutions</text><text x='797' y='978' font-family='Segoe UI,Arial' font-size='15.5' fill='#435B56'>Copilot &amp; AI</text><text x='797' y='995' font-family='Segoe UI,Arial' font-size='15.5' fill='#435B56'>Decision support</text><text x='797' y='1012' font-family='Segoe UI,Arial' font-size='15.5' fill='#435B56'>AI architecture</text>"
-			
-			    -- Footer
-			    & "<rect x='368' y='1031' width='562' height='55' rx='13' fill='#E6F8F1'/><text x='392' y='1065' font-family='Segoe UI,Arial' font-size='15.5' font-weight='700' fill='#075F57'>POWER BI  •  FABRIC  •  DAX  •  PYSPARK  •  SQL  •  AI</text>"
-			    & "<line x1='368' y1='1112' x2='930' y2='1112' stroke='#CCD8D5'/><text x='368' y='1137' font-family='Segoe UI,Arial' font-size='14.5' font-weight='700' fill='#71837F'>GENERATED</text><text x='930' y='1137' text-anchor='end' font-family='Segoe UI,Arial' font-size='15.5' font-weight='600' fill='#435B56'>" & GeneratedTimestamp & "</text>"
-			    & "</svg>"
-			
+			VAR PowerBIBorderColor = "#E8D378"
+			VAR PowerBIBadgeTextColor = "#725A00"
 			RETURN
-			    "data:image/svg+xml;utf8,"
-			        & SUBSTITUTE (
-			            SUBSTITUTE (
-			                SUBSTITUTE (
-			                    SUBSTITUTE ( SUBSTITUTE ( SVG, "%", "%25" ), "#", "%23" ),
-			                    "<",
-			                    "%3C"
-			                ),
-			                ">",
-			                "%3E"
-			            ),
-			            " ",
-			            "%20"
-			        )
-			
-			```
+				Profile.RenderSvg (
+					BgStartColor,
+					BgEndColor,
+					CardBgColor,
+					SideStartColor,
+					SideMidColor,
+					SideEndColor,
+					PanelStartColor,
+					PanelEndColor,
+					ShadowColor,
+					SoftShadowColor,
+					WhiteColor,
+					SideMutedColor,
+					MainTextColor,
+					SecondaryTextColor,
+					MutedTextColor,
+					DividerColor,
+					FabricDarkColor,
+					FabricDeepColor,
+					FabricGreenColor,
+					FabricTealColor,
+					FabricMintColor,
+					FabricAquaColor,
+					FabricPaleColor,
+					PowerBIColor,
+					PowerBIDarkColor,
+					PowerBIPaleColor,
+					PowerBIBorderColor,
+					PowerBIBadgeTextColor
+				)
 		lineageTag: f619c288-3ef4-4eee-becf-ec74a867912a
 		dataCategory: ImageUrl
 
-	measure 'Professional Profile SVG Dark' = ```
-			
-			VAR CurrentDate = TODAY ()
-			VAR CurrentMonthStart = DATE ( YEAR ( CurrentDate ), MONTH ( CurrentDate ), 1 )
-			
-			-- LinkedIn-style experience: every started calendar month is counted
-			VAR PBIStartDate = DATE ( 2018, 9, 1 )
-			VAR PBIStartMonth = DATE ( YEAR ( PBIStartDate ), MONTH ( PBIStartDate ), 1 )
-			VAR PBIHasStarted = CurrentDate >= PBIStartDate
-			VAR PBITotalMonths =
-			    IF (
-			        PBIHasStarted,
-			        MAX ( 0, DATEDIFF ( PBIStartMonth, CurrentMonthStart, MONTH ) + 1 ),
-			        0
-			    )
-			VAR PBIExperienceText =
-			    IF (
-			        PBIHasStarted,
-			        QUOTIENT ( PBITotalMonths, 12 ) & "y " & MOD ( PBITotalMonths, 12 ) & "m",
-			        "Not started"
-			    )
-			
-			VAR FabricStartDate = DATE ( 2026, 6, 15 )
-			VAR FabricStartMonth = DATE ( YEAR ( FabricStartDate ), MONTH ( FabricStartDate ), 1 )
-			VAR FabricHasStarted = CurrentDate >= FabricStartDate
-			VAR FabricTotalMonths =
-			    IF (
-			        FabricHasStarted,
-			        MAX ( 0, DATEDIFF ( FabricStartMonth, CurrentMonthStart, MONTH ) + 1 ),
-			        0
-			    )
-			VAR FabricExperienceText =
-			    IF (
-			        FabricHasStarted,
-			        QUOTIENT ( FabricTotalMonths, 12 ) & "y " & MOD ( FabricTotalMonths, 12 ) & "m",
-			        "Not started"
-			    )
-			
-			-- Warsaw CET / CEST generated timestamp, pure DAX
-			VAR GeneratedUtc = UTCNOW ()
-			VAR GeneratedYear = YEAR ( GeneratedUtc )
-			VAR LastDayOfMarch = DATE ( GeneratedYear, 3, 31 )
-			VAR LastSundayOfMarch = LastDayOfMarch - MOD ( WEEKDAY ( LastDayOfMarch, 2 ), 7 )
-			VAR DstStartUtc = LastSundayOfMarch + TIME ( 1, 0, 0 )
-			VAR LastDayOfOctober = DATE ( GeneratedYear, 10, 31 )
-			VAR LastSundayOfOctober = LastDayOfOctober - MOD ( WEEKDAY ( LastDayOfOctober, 2 ), 7 )
-			VAR DstEndUtc = LastSundayOfOctober + TIME ( 1, 0, 0 )
-			VAR IsDst = GeneratedUtc >= DstStartUtc && GeneratedUtc < DstEndUtc
-			VAR UtcOffsetHours = IF ( IsDst, 2, 1 )
-			VAR TimeZoneName = IF ( IsDst, "CEST", "CET" )
-			VAR GeneratedLocal = GeneratedUtc + DIVIDE ( UtcOffsetHours, 24 )
-			VAR GeneratedTimestamp = FORMAT ( GeneratedLocal, "dd MMM yyyy HH:mm:ss" ) & " " & TimeZoneName
-			
-			-- Theme
+	measure 'Professional Profile SVG Dark' =
+			VAR BgStartColor = "#07110F"
+			VAR BgEndColor = "#0B1C19"
+			VAR CardBgColor = "#0C1715"
+			VAR SideStartColor = "#021815"
+			VAR SideMidColor = "#129F8C"
+			VAR SideEndColor = "#129F8C"
+			VAR PanelStartColor = "#0E302B"
+			VAR PanelEndColor = "#174B43"
+			VAR ShadowColor = "#000000"
+			VAR SoftShadowColor = "#000000"
 			VAR WhiteColor = "#F3FAF8"
+			VAR SideMutedColor = "#D7EEE8"
 			VAR MainTextColor = "#F1F8F6"
 			VAR SecondaryTextColor = "#C5D8D3"
 			VAR MutedTextColor = "#91AAA4"
@@ -258,128 +88,42 @@ table 'Professional Profile'
 			VAR FabricMintColor = "#67E8BC"
 			VAR FabricAquaColor = "#45D5C0"
 			VAR FabricPaleColor = "#123B35"
-			VAR FabricSoftColor = "#174B43"
 			VAR PowerBIColor = "#F2C94C"
 			VAR PowerBIDarkColor = "#F4D65E"
 			VAR PowerBIPaleColor = "#3A3215"
-			
-			-- Photo embedded directly in DAX
-			VAR PhotoDataUri = "data:image/jpeg;base64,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"
-			
-			VAR SVG =
-			    "<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='1180' viewBox='0 0 1000 1180'>"
-			    & "<defs>"
-			    & "<linearGradient id='bg' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#07110F'/><stop offset='100%' stop-color='#0B1C19'/></linearGradient>"
-			    & "<linearGradient id='side' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#021815'/><stop offset='48%' stop-color='#129F8C'/><stop offset='100%' stop-color='#129F8C'/></linearGradient>"
-			    & "<linearGradient id='accent' x1='0' y1='0' x2='1' y2='0'><stop offset='0%' stop-color='#61E6BD'/><stop offset='45%' stop-color='#24C99B'/><stop offset='100%' stop-color='#67E8BC'/></linearGradient>"
-			    & "<linearGradient id='panel' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#0E302B'/><stop offset='100%' stop-color='#174B43'/></linearGradient>"
-			    & "<filter id='shadow' x='-20%' y='-20%' width='140%' height='140%'><feDropShadow dx='0' dy='7' stdDeviation='12' flood-color='#000000' flood-opacity='.16'/></filter>"
-			    & "<filter id='soft' x='-30%' y='-30%' width='160%' height='160%'><feDropShadow dx='0' dy='4' stdDeviation='6' flood-color='#000000' flood-opacity='.22'/></filter>"
-			    & "<clipPath id='photoClip'><circle cx='173' cy='156' r='74'/></clipPath>"
-			    & "</defs>"
-			    & "<rect width='1000' height='1180' fill='url(#bg)'/>"
-			    & "<rect x='24' y='24' width='952' height='1132' rx='18' fill='#0C1715' filter='url(#shadow)'/>"
-			    & "<path d='M42 24H322V1156H42Q24 1156 24 1138V42Q24 24 42 24Z' fill='url(#side)'/>"
-			    & "<path d='M24 24H322V115C249 102 179 112 115 145C72 167 43 196 24 227Z' fill='#67E8BC' opacity='.42'/>"
-			    & "<path d='M24 174C90 125 175 107 286 126L322 132V215C236 202 162 217 99 260C66 282 41 308 24 339Z' fill='#45D5C0' opacity='.31'/>"
-			    & "<path d='M24 312C88 270 165 251 255 263L322 272V346C238 334 162 350 101 390C68 411 42 438 24 469Z' fill='#062F2B' opacity='.28'/>"
-			
-			    -- Photo
-			    & "<circle cx='173' cy='156' r='82' fill='#F3FAF8' opacity='.98' filter='url(#soft)'/>"
-			    & "<image href='" & PhotoDataUri & "' x='99' y='82' width='148' height='148' preserveAspectRatio='xMidYMid slice' clip-path='url(#photoClip)'/>"
-			    & "<circle cx='173' cy='156' r='74' fill='none' stroke='#F3FAF8' stroke-width='4'/>"
-			
-			    -- Sidebar identity and profile
-			    & "<text x='173' y='280' text-anchor='middle' font-family='Segoe UI,Arial' font-size='29' font-weight='700' fill='#F3FAF8'>KAMIL SOSZKA</text>"
-			    & "<text x='173' y='308' text-anchor='middle' font-family='Segoe UI,Arial' font-size='16' font-weight='700' letter-spacing='1.2' fill='#D7EEE8'>AI-DRIVEN SOLUTION</text>"
-			    & "<text x='173' y='327' text-anchor='middle' font-family='Segoe UI,Arial' font-size='16' font-weight='700' letter-spacing='1.2' fill='#D7EEE8'>ARCHITECT</text>"
-			    & "<text x='58' y='387' font-family='Segoe UI,Arial' font-size='19' font-weight='700' fill='#F3FAF8'>PROFILE</text>"
-			    & "<line x1='58' y1='400' x2='288' y2='400' stroke='#D7EEE8' opacity='.58'/>"
-			    & "<text x='58' y='430' font-family='Segoe UI,Arial' font-size='16' fill='#D7EEE8'>Power BI</text>"
-			    & "<text x='58' y='453' font-family='Segoe UI,Arial' font-size='16' fill='#D7EEE8'>Microsoft Fabric</text>"
-			    & "<text x='58' y='476' font-family='Segoe UI,Arial' font-size='16' fill='#D7EEE8'>Data Engineering</text>"
-			    & "<text x='58' y='499' font-family='Segoe UI,Arial' font-size='16' fill='#D7EEE8'>AI Solutions</text>"
-			    & "<text x='58' y='522' font-family='Segoe UI,Arial' font-size='16' fill='#D7EEE8'>Decision Support Systems</text>"
-			
-			    -- Education
-			    & "<text x='58' y='578' font-family='Segoe UI,Arial' font-size='19' font-weight='700' fill='#F3FAF8'>EDUCATION</text>"
-			    & "<line x1='58' y1='591' x2='288' y2='591' stroke='#D7EEE8' opacity='.58'/>"
-			    & "<circle cx='75' cy='629' r='17' fill='#F3FAF8'/><text x='75' y='634' text-anchor='middle' font-family='Segoe UI,Arial' font-size='14' font-weight='700' fill='#61E6BD'>PhD</text>"
-			    & "<text x='105' y='622' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#F3FAF8'>Decision Support</text>"
-			    & "<text x='105' y='641' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#F3FAF8'>Systems</text>"
-			
-			    -- Certifications
-			    & "<text x='58' y='690' font-family='Segoe UI,Arial' font-size='19' font-weight='700' fill='#F3FAF8'>CERTIFICATIONS</text>"
-			    & "<line x1='58' y1='703' x2='288' y2='703' stroke='#D7EEE8' opacity='.58'/>"
-			    & "<circle cx='73' cy='737' r='10' fill='#F3FAF8'/><path d='M68 737L72 741L79 733' fill='none' stroke='#61E6BD' stroke-width='2'/><text x='97' y='734' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#F3FAF8'>PL-300</text><text x='97' y='751' font-family='Segoe UI,Arial' font-size='14.5' fill='#D7EEE8'>Power BI Data Analyst</text>"
-			    & "<circle cx='73' cy='783' r='10' fill='#F3FAF8'/><path d='M68 783L72 787L79 779' fill='none' stroke='#61E6BD' stroke-width='2'/><text x='97' y='780' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#F3FAF8'>DP-600</text><text x='97' y='797' font-family='Segoe UI,Arial' font-size='14.5' fill='#D7EEE8'>Fabric Analytics Engineer</text>"
-			    & "<circle cx='73' cy='829' r='10' fill='#F3FAF8'/><path d='M68 829L72 833L79 825' fill='none' stroke='#61E6BD' stroke-width='2'/><text x='97' y='826' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#F3FAF8'>DP-700</text><text x='97' y='843' font-family='Segoe UI,Arial' font-size='14.5' fill='#D7EEE8'>Fabric Data Engineer</text>"
-			    & "<circle cx='73' cy='875' r='10' fill='#F3FAF8'/><path d='M68 875L72 879L79 871' fill='none' stroke='#61E6BD' stroke-width='2'/><text x='97' y='872' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#F3FAF8'>DP-800</text><text x='97' y='889' font-family='Segoe UI,Arial' font-size='14.5' fill='#D7EEE8'>SQL AI Developer</text>"
-			    & "<circle cx='73' cy='921' r='10' fill='#F3FAF8'/><path d='M68 921L72 925L79 917' fill='none' stroke='#61E6BD' stroke-width='2'/><text x='97' y='918' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#F3FAF8'>DP-900</text><text x='97' y='935' font-family='Segoe UI,Arial' font-size='14.5' fill='#D7EEE8'>Azure Data Fundamentals</text>"
-			
-			    -- Core stack
-			    & "<text x='58' y='982' font-family='Segoe UI,Arial' font-size='19' font-weight='700' fill='#F3FAF8'>CORE STACK</text>"
-			    & "<line x1='58' y1='995' x2='288' y2='995' stroke='#D7EEE8' opacity='.58'/>"
-			    & "<rect x='58' y='1018' width='65' height='25' rx='12.5' fill='#F3FAF8'/><text x='90.5' y='1035' text-anchor='middle' font-family='Segoe UI,Arial' font-size='14.5' font-weight='700' fill='#61E6BD'>DAX</text>"
-			    & "<rect x='132' y='1018' width='69' height='25' rx='12.5' fill='#F3FAF8'/><text x='166.5' y='1035' text-anchor='middle' font-family='Segoe UI,Arial' font-size='14.5' font-weight='700' fill='#61E6BD'>PySpark</text>"
-			    & "<rect x='210' y='1018' width='57' height='25' rx='12.5' fill='#F3FAF8'/><text x='238.5' y='1035' text-anchor='middle' font-family='Segoe UI,Arial' font-size='14.5' font-weight='700' fill='#61E6BD'>SQL</text>"
-			    & "<rect x='58' y='1053' width='94' height='25' rx='12.5' fill='#F3FAF8'/><text x='105' y='1070' text-anchor='middle' font-family='Segoe UI,Arial' font-size='14.5' font-weight='700' fill='#61E6BD'>Power BI</text>"
-			    & "<rect x='161' y='1053' width='106' height='25' rx='12.5' fill='#F3FAF8'/><text x='214' y='1070' text-anchor='middle' font-family='Segoe UI,Arial' font-size='14.5' font-weight='700' fill='#61E6BD'>Fabric</text>"
-			
-			    -- Main header
-			    & "<rect x='322' y='24' width='654' height='12' fill='url(#accent)'/>"
-			    & "<text x='368' y='90' font-family='Segoe UI,Arial' font-size='45' font-weight='700' fill='#F1F8F6'>PROFESSIONAL</text>"
-			    & "<text x='368' y='132' font-family='Segoe UI,Arial' font-size='45' font-weight='700' fill='#F1F8F6'>PROFILE</text>"
-			    & "<rect x='368' y='150' width='230' height='39' rx='19.5' fill='#123B35'/><text x='483' y='176' text-anchor='middle' font-family='Segoe UI,Arial' font-size='15.5' font-weight='700' fill='#61E6BD'>AI-DRIVEN ARCHITECTURE</text>"
-			    & "<line x1='368' y1='211' x2='930' y2='211' stroke='#344E49' stroke-width='1.5'/>"
-			
-			    -- Summary
-			    & "<rect x='368' y='242' width='10' height='29' rx='5' fill='url(#accent)'/><text x='395' y='264' font-family='Segoe UI,Arial' font-size='22' font-weight='700' fill='#F1F8F6'>SUMMARY</text>"
-			    & "<text x='368' y='303' font-family='Segoe UI,Arial' font-size='17.5' fill='#C5D8D3'><tspan x='368'>Solution architect focused on data platforms, semantic models,</tspan><tspan x='368' dy='22'>advanced analytics and AI-assisted decision support systems.</tspan><tspan x='368' dy='22'>Combines analytical engineering with architecture, automation</tspan><tspan x='368' dy='22'>and responsive information design.</tspan></text>"
-			
-			    -- Experience
-			    & "<rect x='368' y='410' width='10' height='29' rx='5' fill='url(#accent)'/><text x='395' y='432' font-family='Segoe UI,Arial' font-size='22' font-weight='700' fill='#F1F8F6'>EXPERIENCE</text><line x1='368' y1='450' x2='930' y2='450' stroke='#344E49' stroke-width='1.2'/>"
-			    & "<circle cx='386' cy='494' r='17' fill='#F2C94C'/><text x='386' y='499' text-anchor='middle' font-family='Segoe UI,Arial' font-size='14.5' font-weight='700' fill='#3A3215'>BI</text>"
-			    & "<text x='417' y='489' font-family='Segoe UI,Arial' font-size='19.5' font-weight='700' fill='#F1F8F6'>Power BI experience</text><text x='917' y='490' text-anchor='end' font-family='Segoe UI,Arial' font-size='24' font-weight='700' fill='#F4D65E'>" & PBIExperienceText & "</text><text x='417' y='510' font-family='Segoe UI,Arial' font-size='15.5' fill='#91AAA4'>Since September 2018</text>"
-			    & "<rect x='368' y='533' width='562' height='106' rx='13' fill='#3A3215' stroke='#8F7725'/>"
-			    & "<circle cx='391' cy='561' r='3' fill='#F4D65E'/><text x='405' y='565' font-family='Segoe UI,Arial' font-size='16.5' fill='#C5D8D3'>Advanced DAX engineering</text><circle cx='391' cy='590' r='3' fill='#F4D65E'/><text x='405' y='594' font-family='Segoe UI,Arial' font-size='16.5' fill='#C5D8D3'>Semantic modeling</text><circle cx='391' cy='619' r='3' fill='#F4D65E'/><text x='405' y='623' font-family='Segoe UI,Arial' font-size='16.5' fill='#C5D8D3'>Decision support systems</text>"
-			    & "<circle cx='670' cy='561' r='3' fill='#F4D65E'/><text x='684' y='565' font-family='Segoe UI,Arial' font-size='16.5' fill='#C5D8D3'>Responsive report design</text><circle cx='670' cy='590' r='3' fill='#F4D65E'/><text x='684' y='594' font-family='Segoe UI,Arial' font-size='16.5' fill='#C5D8D3'>Dynamic SVG visualizations</text><circle cx='670' cy='619' r='3' fill='#F4D65E'/><text x='684' y='623' font-family='Segoe UI,Arial' font-size='16.5' fill='#C5D8D3'>Analytical automation</text>"
-			
-			    -- Fabric
-			    & "<circle cx='386' cy='687' r='17' fill='#24C99B'/><text x='386' y='692' text-anchor='middle' font-family='Segoe UI,Arial' font-size='14' font-weight='700' fill='#F3FAF8'>MF</text>"
-			    & "<text x='417' y='682' font-family='Segoe UI,Arial' font-size='19.5' font-weight='700' fill='#F1F8F6'>Microsoft Fabric experience</text><text x='917' y='683' text-anchor='end' font-family='Segoe UI,Arial' font-size='24' font-weight='700' fill='#61E6BD'>" & FabricExperienceText & "</text><text x='417' y='703' font-family='Segoe UI,Arial' font-size='15.5' fill='#91AAA4'>Since June 2026</text>"
-			    & "<rect x='368' y='726' width='562' height='106' rx='13' fill='url(#panel)' stroke='#67E8BC'/>"
-			    & "<circle cx='391' cy='754' r='3' fill='#61E6BD'/><text x='405' y='758' font-family='Segoe UI,Arial' font-size='16.5' fill='#C5D8D3'>PySpark and SQL</text><circle cx='391' cy='783' r='3' fill='#61E6BD'/><text x='405' y='787' font-family='Segoe UI,Arial' font-size='16.5' fill='#C5D8D3'>ETL and ELT pipelines</text><circle cx='391' cy='812' r='3' fill='#61E6BD'/><text x='405' y='816' font-family='Segoe UI,Arial' font-size='16.5' fill='#C5D8D3'>Data platform integration</text>"
-			    & "<circle cx='670' cy='754' r='3' fill='#61E6BD'/><text x='684' y='758' font-family='Segoe UI,Arial' font-size='16.5' fill='#C5D8D3'>Fabric analytics engineering</text><circle cx='670' cy='783' r='3' fill='#61E6BD'/><text x='684' y='787' font-family='Segoe UI,Arial' font-size='16.5' fill='#C5D8D3'>Enterprise architecture</text><circle cx='670' cy='812' r='3' fill='#61E6BD'/><text x='684' y='816' font-family='Segoe UI,Arial' font-size='16.5' fill='#C5D8D3'>Legacy system modernization</text>"
-			
-			    -- Skills, fixed column widths and no overlap
-			    & "<rect x='368' y='877' width='10' height='29' rx='5' fill='url(#accent)'/><text x='395' y='899' font-family='Segoe UI,Arial' font-size='22' font-weight='700' fill='#F1F8F6'>SKILL HIGHLIGHTS</text><line x1='368' y1='917' x2='930' y2='917' stroke='#344E49'/>"
-			    & "<circle cx='382' cy='951' r='5' fill='#24C99B'/><text x='401' y='956' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#F1F8F6'>Analytics</text><text x='401' y='978' font-family='Segoe UI,Arial' font-size='15.5' fill='#C5D8D3'>Power BI &amp; DAX</text><text x='401' y='995' font-family='Segoe UI,Arial' font-size='15.5' fill='#C5D8D3'>Semantic models</text><text x='401' y='1012' font-family='Segoe UI,Arial' font-size='15.5' fill='#C5D8D3'>SVG visuals</text>"
-			    & "<circle cx='572' cy='951' r='5' fill='#129F8C'/><text x='591' y='956' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#F1F8F6'>Data Engineering</text><text x='591' y='978' font-family='Segoe UI,Arial' font-size='15.5' fill='#C5D8D3'>PySpark &amp; SQL</text><text x='591' y='995' font-family='Segoe UI,Arial' font-size='15.5' fill='#C5D8D3'>ETL / ELT pipelines</text><text x='591' y='1012' font-family='Segoe UI,Arial' font-size='15.5' fill='#C5D8D3'>Data architecture</text>"
-			    & "<circle cx='778' cy='951' r='5' fill='#67E8BC'/><text x='797' y='956' font-family='Segoe UI,Arial' font-size='17' font-weight='700' fill='#F1F8F6'>AI Solutions</text><text x='797' y='978' font-family='Segoe UI,Arial' font-size='15.5' fill='#C5D8D3'>Copilot &amp; AI</text><text x='797' y='995' font-family='Segoe UI,Arial' font-size='15.5' fill='#C5D8D3'>Decision support</text><text x='797' y='1012' font-family='Segoe UI,Arial' font-size='15.5' fill='#C5D8D3'>AI architecture</text>"
-			
-			    -- Footer
-			    & "<rect x='368' y='1031' width='562' height='55' rx='13' fill='#123B35'/><text x='392' y='1065' font-family='Segoe UI,Arial' font-size='15.5' font-weight='700' fill='#61E6BD'>POWER BI  •  FABRIC  •  DAX  •  PYSPARK  •  SQL  •  AI</text>"
-			    & "<line x1='368' y1='1112' x2='930' y2='1112' stroke='#344E49'/><text x='368' y='1137' font-family='Segoe UI,Arial' font-size='14.5' font-weight='700' fill='#91AAA4'>GENERATED</text><text x='930' y='1137' text-anchor='end' font-family='Segoe UI,Arial' font-size='15.5' font-weight='600' fill='#C5D8D3'>" & GeneratedTimestamp & "</text>"
-			    & "</svg>"
-			
+			VAR PowerBIBorderColor = "#8F7725"
+			VAR PowerBIBadgeTextColor = "#3A3215"
 			RETURN
-			    "data:image/svg+xml;utf8,"
-			        & SUBSTITUTE (
-			            SUBSTITUTE (
-			                SUBSTITUTE (
-			                    SUBSTITUTE ( SUBSTITUTE ( SVG, "%", "%25" ), "#", "%23" ),
-			                    "<",
-			                    "%3C"
-			                ),
-			                ">",
-			                "%3E"
-			            ),
-			            " ",
-			            "%20"
-			        )
-			
-			```
+				Profile.RenderSvg (
+					BgStartColor,
+					BgEndColor,
+					CardBgColor,
+					SideStartColor,
+					SideMidColor,
+					SideEndColor,
+					PanelStartColor,
+					PanelEndColor,
+					ShadowColor,
+					SoftShadowColor,
+					WhiteColor,
+					SideMutedColor,
+					MainTextColor,
+					SecondaryTextColor,
+					MutedTextColor,
+					DividerColor,
+					FabricDarkColor,
+					FabricDeepColor,
+					FabricGreenColor,
+					FabricTealColor,
+					FabricMintColor,
+					FabricAquaColor,
+					FabricPaleColor,
+					PowerBIColor,
+					PowerBIDarkColor,
+					PowerBIPaleColor,
+					PowerBIBorderColor,
+					PowerBIBadgeTextColor
+				)
 		lineageTag: 373bae69-16ec-43e9-94ea-3a8bbad9070a
 		dataCategory: ImageUrl
 
