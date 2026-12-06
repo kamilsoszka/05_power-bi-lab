@@ -1,0 +1,11 @@
+# Power BI Desktop temporary files
+*.pbix
+*.pbit
+*.pbids
+*.~*
+*/.pbi/
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
