@@ -3,7 +3,7 @@
   "metadata": {
     "type": "Report",
     "displayName": "Workday Monitor",
-    "description": "A real-time operational report that monitors daily workday progress, shift completion metrics, and dataset freshness in "
+    "description": ""
   },
   "config": {
     "version": "2.0",
