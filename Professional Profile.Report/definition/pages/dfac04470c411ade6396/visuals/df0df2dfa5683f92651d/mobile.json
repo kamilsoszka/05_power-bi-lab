@@ -7,5 +7,20 @@
     "height": 380,
     "width": 324,
     "tabOrder": 0
+  },
+  "objects": {
+    "image": [
+      {
+        "properties": {
+          "fit": {
+            "expr": {
+              "Literal": {
+                "Value": "'Fit'"
+              }
+            }
+          }
+        }
+      }
+    ]
   }
 }

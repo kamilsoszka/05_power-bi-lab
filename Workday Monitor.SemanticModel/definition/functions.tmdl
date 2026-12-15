@@ -62,17 +62,30 @@ function 'Workday.RenderSvg' =
 			workStartHour : INT64,
 			workEndHour : INT64
 		) =>
-		VAR WorkStartTime = TIME ( workStartHour, 0, 0 )
-		VAR WorkEndTime = TIME ( workEndHour, 0, 0 )
-		VAR IsWorkScheduleValid = WorkEndTime > WorkStartTime
+		VAR IsWorkScheduleValid =
+			workStartHour >= 0
+				&& workStartHour <= 23
+				&& workEndHour >= 1
+				&& workEndHour <= 24
+				&& workEndHour > workStartHour
+		VAR SafeStartHour = IF ( IsWorkScheduleValid, workStartHour, 8 )
+		VAR SafeEndHour = IF ( IsWorkScheduleValid, workEndHour, 16 )
 		VAR CurrentUtcDateTime = UTCNOW ()
 		VAR UtcOffsetHours = Workday.WarsawUtcOffset ( CurrentUtcDateTime )
 		VAR IsDst = UtcOffsetHours = 2
 		VAR CurrentTimeZoneName = IF ( IsDst, "CEST (UTC+2)", "CET (UTC+1)" )
 		VAR CurrentLocalDateTime = CurrentUtcDateTime + DIVIDE ( UtcOffsetHours, 24 )
 		VAR CurrentLocalDate = DATE ( YEAR ( CurrentLocalDateTime ), MONTH ( CurrentLocalDateTime ), DAY ( CurrentLocalDateTime ) )
-		VAR WorkStartDateTime = CurrentLocalDate + WorkStartTime
-		VAR WorkEndDateTime = CurrentLocalDate + WorkEndTime
+		VAR WorkStartDateTime = CurrentLocalDate + DIVIDE ( SafeStartHour, 24 )
+		VAR WorkEndDateTime = CurrentLocalDate + DIVIDE ( SafeEndHour, 24 )
+		VAR WorkStartLabel = IF ( IsWorkScheduleValid, WorkStartLabel, "--:--:--" )
+		VAR WorkEndLabel =
+			SWITCH (
+				TRUE (),
+				NOT IsWorkScheduleValid, "--:--:--",
+				SafeEndHour = 24, "24:00:00",
+				WorkEndLabel
+			)
 		VAR IsWeekend = WEEKDAY ( CurrentLocalDateTime, 2 ) >= 6
 		VAR IsWorkingDay = IsWorkScheduleValid && NOT IsWeekend
 		VAR WorkdayDurationSeconds = IF ( IsWorkScheduleValid, DATEDIFF ( WorkStartDateTime, WorkEndDateTime, SECOND ), 0 )
